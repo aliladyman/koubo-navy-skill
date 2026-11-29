@@ -1,0 +1,2 @@
+# 可选：跟脸裁竖屏（cut_crop_x / face_crop / view 写 "auto" 时用）。不装也能出片，只是按居中裁切。
+opencv-python-headless>=4.8

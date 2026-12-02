@@ -19,11 +19,17 @@
 
 ## 2. 安装技能包依赖
 
+> **开源字体下载说明（SkillHub 轻量包必看）**：因生财 SkillHub 限制压缩包内单文件不超过 2 MB，本包移除了 `SmileySans-Oblique.otf`（得意黑，约 1.91 MiB）和 `NotoSansCJKsc-Bold.otf`（思源黑体 Bold，约 16.2 MiB）。首次使用请运行 `python3 scripts/fetch_fonts.py`：脚本只从固定提交 `03d766b5aaf4651ba9cc295d29591f1d26a9401f` 下载，并逐个核对 SHA-256，不一致会删掉并报错（来源、版本和校验值见 `assets/fonts/SOURCES.md`）。网络不通时，去固定版本 GitHub Release 下载含字体的完整包：`https://github.com/aliladyman/koubo-navy-skill/releases/tag/v0.1.0`，把两个 `.otf` 放进 `assets/fonts/` 后再运行一次脚本校验。
+
 ```bash
 cd koubo-navy-skill
 npm install
 pip install -r requirements.txt
 pip install -r requirements-face.txt   # 可选：跟脸裁竖屏，不装也能出片
+
+# 下载 SIL OFL 1.1 开源字体到 assets/fonts/（固定提交＋SHA-256 校验）
+python3 scripts/fetch_fonts.py
+
 python3 scripts/doctor.py
 ```
 
@@ -49,10 +55,9 @@ python3 scripts/doctor.py
 ## 4. 常见问题排查
 
 1. **提示找不到 Pillow (`PIL`)**
-   - 检查运行 `python3` 和安装 `pip` 的是不是同一个 Python。macOS 如使用 Homebrew，可直接执行：`/opt/homebrew/bin/python3 -m pip install -r requirements.txt`。
-   - 可通过环境变量 `KOUBO_PYTHON=/你的/python3` 指定特定 Python 解释器。
+   - 检查运行 `python3` 和安装 `pip` 的是不是同一个 Python。macOS 如使用 Homebrew，可直接执行：`/opt/homebrew/bin/python3 -m pip install -r requirements.txt`；也可在项目内创建 `.venv` 并用 `.venv/bin/python3 -m pip install -r requirements.txt` 安装。为保证执行安全，脚本只使用系统标准目录或项目内 `.venv` 的 Python。
 2. **提示找不到浏览器**
-   - 设置环境变量 `KOUBO_BROWSER="/你的浏览器可执行文件路径"` 后重试。
+   - 请将 Google Chrome（macOS / Windows）或 Microsoft Edge（Windows）安装到系统默认目录后重试（为保证执行安全，不支持通过环境变量指定任意可执行文件路径）。
 3. **体检报 `still`（连续 4 秒静止死画面）**
    - 如果用的是视频素材或满屏人像静止超过 4 秒，在对应位置加一个卡片切换、局部放大或换段；确实需要故意定格的画面，把时间段写进 `project.json` 的 `hold` 字段即可豁免。
 4. **体检报 `out_of_safe`（元素越出安全区）**

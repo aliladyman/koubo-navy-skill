@@ -13,7 +13,6 @@ import {
   CARD_C,
   CIRC,
   CLIP,
-  DEFAULT_THEME,
   PH_H,
   PH_W,
   SAFE,
@@ -21,6 +20,7 @@ import {
   easeIn,
   easeInOut,
   easeOut,
+  resolveTheme,
   type CardSpec,
   type Plan,
   type Rect,
@@ -35,7 +35,7 @@ const abs = (x: number, y: number): React.CSSProperties => ({
   top: y,
 });
 
-const hexToRgba = (hex: string, alpha: number): string => {
+export const hexToRgba = (hex: string, alpha: number): string => {
   const clean = hex.replace('#', '');
   if (clean.length !== 6) return `rgba(14,22,36,${alpha})`;
   const r = parseInt(clean.slice(0, 2), 16);
@@ -45,10 +45,10 @@ const hexToRgba = (hex: string, alpha: number): string => {
   return `rgba(${r},${g},${b},${alpha})`;
 };
 
-const FONT_DISPLAY = '"NavyDisplay","NavyBold","PingFang SC",sans-serif';
-const FONT_BOLD = '"NavyBold","PingFang SC","Microsoft YaHei",sans-serif';
+export const FONT_DISPLAY = '"NavyDisplay","NavyBold","PingFang SC",sans-serif';
+export const FONT_BOLD = '"NavyBold","PingFang SC","Microsoft YaHei",sans-serif';
 
-const displayStyle = (
+export const displayStyle = (
   size: number,
   color: string,
   ls = 0,
@@ -62,7 +62,7 @@ const displayStyle = (
   whiteSpace: 'nowrap',
 });
 
-const boldStyle = (
+export const boldStyle = (
   size: number,
   color: string,
   ls = 0,
@@ -77,7 +77,7 @@ const boldStyle = (
 });
 
 let fontPromise: Promise<unknown> | null = null;
-const loadFonts = (): Promise<unknown> => {
+export const loadFonts = (): Promise<unknown> => {
   if (fontPromise) return fontPromise;
   fontPromise = (async () => {
     const defs: [string, string, string][] = [
@@ -107,7 +107,7 @@ const loadFonts = (): Promise<unknown> => {
   return fontPromise;
 };
 
-const FontStyleTag: React.FC = () => (
+export const FontStyleTag: React.FC = () => (
   <style>{`
 @font-face {
   font-family: "NavyDisplay";
@@ -397,8 +397,8 @@ const Note: React.FC<{ n: CardSpec; f: number; T: ThemeTokens }> = ({
                 marginTop: 2,
                 borderRadius: 8,
                 boxSizing: 'border-box',
-                border: `4px solid ${on ? T.accent : T.ink}`,
-                background: on ? T.accent : 'transparent',
+                border: `4px solid ${on ? T.accentInk : T.ink}`,
+                background: on ? T.accentInk : 'transparent',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -416,7 +416,7 @@ const Note: React.FC<{ n: CardSpec; f: number; T: ThemeTokens }> = ({
               }}
             >
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 14 }}>
-                <span style={displayStyle(34, T.accent)}>{no}</span>
+                <span style={displayStyle(34, T.accentInk)}>{no}</span>
                 <span style={boldStyle(40, T.ink, 1)}>{t}</span>
               </div>
               <span
@@ -440,7 +440,7 @@ const Note: React.FC<{ n: CardSpec; f: number; T: ThemeTokens }> = ({
             height: 146,
             borderRadius: '50%',
             boxSizing: 'border-box',
-            border: `7px solid ${T.accent}`,
+            border: `7px solid ${T.accentInk}`,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -448,7 +448,7 @@ const Note: React.FC<{ n: CardSpec; f: number; T: ThemeTokens }> = ({
             transform: `rotate(-14deg) scale(${1 + 0.55 * (1 - easeOut(st / 6))})`,
           }}
         >
-          <span style={displayStyle(88, T.accent)}>{stampText}</span>
+          <span style={displayStyle(88, T.accentInk)}>{stampText}</span>
         </div>
       )}
     </div>
@@ -902,6 +902,43 @@ const TopBar: React.FC<{
   );
 };
 
+export const EventBadge: React.FC<{
+  text: string;
+  T: ThemeTokens;
+}> = ({ text, T }) => {
+  const fs = text.length > 15 ? 24 : text.length > 12 ? 26 : 28;
+  return (
+    <div
+      style={{
+        ...abs(114, 258),
+        maxWidth: SAFE.x1 - 114,
+        height: 56,
+        boxSizing: 'border-box',
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 10,
+        padding: '0 22px',
+        background: hexToRgba(T.bg, 0.88),
+        border: '1.5px solid rgba(255,255,255,0.22)',
+        borderLeft: `5px solid ${T.accent}`,
+        borderRadius: 8,
+        boxShadow: '0 8px 20px rgba(0,0,0,0.38)',
+        overflow: 'hidden',
+      }}
+    >
+      <span
+        style={{
+          ...boldStyle(fs, T.text, 1.5),
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+        }}
+      >
+        {text}
+      </span>
+    </div>
+  );
+};
+
 export const Film: React.FC<{ plan: Plan }> = ({ plan }) => {
   const frame = useCurrentFrame();
   return (
@@ -913,7 +950,7 @@ export const Film: React.FC<{ plan: Plan }> = ({ plan }) => {
 };
 
 const Frame: React.FC<{ plan: Plan; f: number }> = ({ plan, f }) => {
-  const T: ThemeTokens = { ...DEFAULT_THEME, ...(plan.theme ?? {}) };
+  const T: ThemeTokens = resolveTheme(plan.theme);
   const X = plan.bc;
   const el = !!plan.x_el;
   const cs = cardState(X.cards, f);
@@ -1010,13 +1047,17 @@ const Frame: React.FC<{ plan: Plan; f: number }> = ({ plan, f }) => {
       <NumberBlock blocks={X.blocks} f={f} T={T} />
       <Checklist checks={X.checks} f={f} T={T} />
       <Tabs tabs={X.tabs} f={f} T={T} />
-      <TopBar
-        seriesTitle={plan.seriesTitle}
-        chips={X.chips}
-        total={X.total}
-        f={f}
-        T={T}
-      />
+      {plan.badge ? (
+        <EventBadge text={plan.badge} T={T} />
+      ) : (
+        <TopBar
+          seriesTitle={plan.seriesTitle}
+          chips={X.chips}
+          total={X.total}
+          f={f}
+          T={T}
+        />
+      )}
     </AbsoluteFill>
   );
 };

@@ -1,0 +1,59 @@
+{
+  "style": "livecut",
+  "theme": "scys",
+  "folder": "把这里换成素材文件夹的路径",
+  "city": "厦门",
+  "music": {
+    "file": "配乐.mp3",
+    "src": 0,
+    "credit": "CC BY 配乐在这里写署名，交付时放进简介"
+  },
+  "segments": [
+    {
+      "type": "open",
+      "beats": 8,
+      "title": ["厦门", "生财有术同城聚会"],
+      "items": [
+        { "src": "围桌讨论.mp4", "t": 2.6, "pos": [0.4, 0.5] },
+        { "src": "带电脑.mov", "t": 6.0 },
+        { "src": "讲解演示.mp4", "t": 1.6, "pos": [0.45, 0.5] },
+        { "src": "合影.jpg" }
+      ]
+    },
+    {
+      "type": "card",
+      "beats": 4,
+      "src": "自我介绍.mp4",
+      "t": 326.0,
+      "pos": [0.7, 0.5],
+      "text": ["每人 60 秒", "自我介绍破冰"]
+    },
+    {
+      "type": "card",
+      "items": [
+        { "src": "现场1.mp4", "t": 1.1, "beats": 1 },
+        { "src": "现场2.mp4", "t": 0.6, "beats": 1 },
+        { "src": "现场3.mp4", "t": 4.4, "beats": 1 },
+        { "src": "现场4.mp4", "t": 1.6, "beats": 1 }
+      ],
+      "text": ["大屏 · 电脑 · 手机", "一起上手"]
+    },
+    {
+      "type": "strips",
+      "every": 2,
+      "beats": 8,
+      "title": "这一天",
+      "items": [
+        { "src": "交流.mov", "t": 0.2, "label": "交流局" },
+        { "src": "分享.mov", "t": 0.8, "label": "分享局" },
+        { "src": "实操.mp4", "t": 4.7, "label": "实操局" }
+      ]
+    },
+    {
+      "type": "end",
+      "beats": 8,
+      "src": "合影.mov",
+      "title": ["生财有术", "厦门 · 线下见"]
+    }
+  ]
+}

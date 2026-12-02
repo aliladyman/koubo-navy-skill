@@ -1,6 +1,6 @@
 {
   "name": "koubo-navy-skill",
-  "version": "0.1.0",
+  "version": "0.1.5",
   "private": true,
   "type": "module",
   "description": "Deep Navy & Warm Orange vertical talking-head video packaging skill with automated safety checks",

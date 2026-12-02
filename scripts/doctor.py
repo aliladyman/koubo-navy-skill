@@ -20,34 +20,25 @@ if sys.platform == 'darwin':
 
 
 def find_browser() -> str | None:
-    env_b = os.environ.get('KOUBO_BROWSER')
-    if env_b and Path(env_b).exists():
-        return env_b
     if sys.platform == 'darwin':
         mac_c = Path('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
-        if mac_c.exists():
+        if mac_c.exists() and not mac_c.is_symlink():
             return str(mac_c)
     elif sys.platform == 'win32':
-        bases = [
-            os.environ.get('PROGRAMFILES', ''),
-            os.environ.get('PROGRAMFILES(X86)', ''),
-            os.environ.get('LOCALAPPDATA', ''),
-        ]
-        for b in bases:
-            if not b:
-                continue
-            for rel in (
-                'Google\\Chrome\\Application\\chrome.exe',
-                'Microsoft\\Edge\\Application\\msedge.exe',
-            ):
-                p = Path(b) / rel
-                if p.exists():
-                    return str(p)
+        for cand in (
+            r'C:\Program Files\Google\Chrome\Application\chrome.exe',
+            r'C:\Program Files (x86)\Google\Chrome\Application\chrome.exe',
+            r'C:\Program Files\Microsoft\Edge\Application\msedge.exe',
+            r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',
+        ):
+            p = Path(cand)
+            if p.exists() and not p.is_symlink():
+                return str(p)
     else:
-        for name in ('chromium', 'chromium-browser', 'google-chrome'):
-            w = shutil.which(name)
-            if w:
-                return w
+        for cand in ('/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome'):
+            p = Path(cand)
+            if p.exists():
+                return str(p.resolve())
     return None
 
 
@@ -99,7 +90,7 @@ def main() -> int:
     checks.append((
         bool(browser),
         f'浏览器: {browser or "未找到 Chrome / Edge"}',
-        '请安装 Google Chrome 或 Microsoft Edge，或设置 KOUBO_BROWSER',
+        '请将 Google Chrome 或 Microsoft Edge 安装到系统默认位置',
     ))
 
     nm_ok = (ROOT / 'node_modules' / 'remotion').is_dir()
@@ -107,7 +98,7 @@ def main() -> int:
 
     fonts = ['SmileySans-Oblique.otf', 'NotoSansCJKsc-Bold.otf']
     fonts_ok = all((ROOT / 'assets/fonts' / f).is_file() for f in fonts)
-    checks.append((fonts_ok, '内置开源字体 (得意黑 + 思源黑体)', '检查 assets/fonts/ 是否完整'))
+    checks.append((fonts_ok, '内置开源字体 (得意黑 + 思源黑体)', '运行 python3 scripts/fetch_fonts.py 下载并校验字体'))
 
     sfx_files = [
         'freesound-a1adfd7d-pop.mp3',

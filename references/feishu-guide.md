@@ -41,12 +41,15 @@
 
 ### 1. 安装依赖并自检
 
+> **字体下载说明（从生财 SkillHub 下载必看）**：因为生财 SkillHub 限制单文件不超过 2 MB，轻量包里没有直接附带两个 `.otf` 字体文件。请运行下面命令里的 `python3 scripts/fetch_fonts.py`，它会从固定提交下载 `SmileySans-Oblique.otf` 和 `NotoSansCJKsc-Bold.otf` 放进 `assets/fonts/`，并核对 SHA-256；网络不通时，可以到固定版本 `https://github.com/aliladyman/koubo-navy-skill/releases/tag/v0.1.0` 下载自带字体的完整包，把两个字体放进去后再运行一次脚本校验。
+
 打开终端（Windows 推荐 PowerShell 或 Git Bash），进入文件夹运行：
 
 ```bash
 cd koubo-navy-skill
 npm install
 pip install -r requirements.txt
+python3 scripts/fetch_fonts.py
 python3 scripts/doctor.py
 ```
 
@@ -116,9 +119,9 @@ npm run cli -- build --project examples/demo/project.json --out outputs/demo --n
 ## 六、常见问题排错清单
 
 1. **提示找不到 `Pillow (PIL)`**
-   - 说明终端里默认的 `python3` 和你装包的环境不是同一个。先跑 `which python3`，再用对应的 `pip` 装一遍 `pip install -r requirements.txt`；也可以设置环境变量 `KOUBO_PYTHON` 指过去。
+   - 说明终端里默认的 `python3` 和你装包的环境不是同一个。先用系统标准 Python（如 macOS 上的 `/opt/homebrew/bin/python3`）或项目内 `.venv` 重新运行 `pip install -r requirements.txt`。
 2. **提示找不到 Chrome / Edge 浏览器**
-   - 检查本机是否安装 Chrome（Mac）或 Edge / Chrome（Windows），或通过环境变量 `KOUBO_BROWSER` 手动指定浏览器可执行文件路径。
+   - 请确认已将 Google Chrome（Mac / Windows）或 Microsoft Edge（Windows）安装到系统默认位置。
 3. **体检报 `still`（连续 4 秒以上画面静止）**
    - 视频片段或满屏人像超过 4 秒没怎么动会被拦下。可以请 AI 在那段中间切入新卡片、加一点局部放大，或把确实需要停住展示的区间加进白名单。
    - 静态照片如果没手动设置推镜，脚本默认会自动加轻微缓推，一般不会触发静止告警。

@@ -30,6 +30,8 @@ export interface ThemeTokens {
   muted: string;
   ink: string;
   inkMuted: string;
+  /** 米白纸卡上的强调色（编号、勾选框、印章）；亮色强调（金黄、薄荷）放纸上太浅，单独给一个深色 */
+  accentInk: string;
 }
 
 export const DEFAULT_THEME: ThemeTokens = {
@@ -40,6 +42,41 @@ export const DEFAULT_THEME: ThemeTokens = {
   muted: '#9AA4B6',
   ink: '#161C28',
   inkMuted: '#566070',
+  accentInk: '#FF6A2B',
+};
+
+/** 内置配色：project.json 写 "theme": "scys" 即切换；也可写 {"preset": "scys", "accent": "#..."} 在预设上微调 */
+export const THEME_PRESETS: Record<string, ThemeTokens> = {
+  navy: DEFAULT_THEME,
+  // 生财绿：墨绿 #105142 取自生财种草官中心官方配图（2026-11-25），金黄强调；纸卡上的强调色用墨绿
+  scys: {
+    bg: '#105142',
+    accent: '#F2C14E',
+    paper: '#F3F1E8',
+    text: '#FFFFFF',
+    muted: '#A8C9BC',
+    ink: '#12302A',
+    inkMuted: '#5A7369',
+    accentInk: '#105142',
+  },
+};
+
+export type ThemeInput =
+  | string
+  | (Partial<ThemeTokens> & { preset?: string })
+  | null
+  | undefined;
+
+/** 把 project.json 里的 theme（预设名、覆盖对象或两者组合）解析成完整配色 */
+export const resolveTheme = (input: ThemeInput): ThemeTokens => {
+  if (!input) return DEFAULT_THEME;
+  if (typeof input === 'string') return THEME_PRESETS[input] ?? DEFAULT_THEME;
+  const { preset, ...over } = input;
+  const base = (preset && THEME_PRESETS[preset]) || DEFAULT_THEME;
+  const merged: ThemeTokens = { ...base, ...over };
+  // 旧写法只改了 accent 时，纸卡强调色跟着变，保持旧片效果不变
+  if (!over.accentInk && over.accent && !preset) merged.accentInk = over.accent;
+  return merged;
 };
 
 export interface CardSpec {
@@ -105,18 +142,23 @@ export interface BeatSpec {
 }
 
 export interface Plan {
+  /** 画面风格：缺省为深蓝橙杂志卡片（口播），"livecut" 为现场快剪（无口播、跟配乐卡点） */
+  style?: string;
   fps: number;
   width: number;
   height: number;
   duration_frames: number;
   seriesTitle: string;
+  badge?: string;
   defaultCap?: string;
   srcw: Rect;
   crop: (Rect | null)[];
   marks: MarkSpec[];
   beats: BeatSpec[];
   files: Record<string, string>;
-  theme?: Partial<ThemeTokens>;
+  theme?: ThemeInput;
+  /** 现场快剪的分段与素材（style === "livecut" 时才有） */
+  lc?: LiveCutSpec;
   custom?: { id?: string; anchors?: Record<string, number>; [k: string]: unknown } | null;
   x_el?: boolean;
   hold?: [number, number][];
@@ -130,6 +172,43 @@ export interface Plan {
     tabs: TabGroupSpec[];
     chips: [number, string][];
   };
+}
+
+/** 现场快剪：一段素材在成片里的出现区间（帧号）和它的逐帧图目录 */
+export interface LcMedia {
+  id: string;
+  /** 抽好的帧数；照片为 1 */
+  n: number;
+  /** 素材第一帧在成片里的帧号，逐帧图按 f - f0 取 */
+  f0: number;
+}
+
+export interface LcText {
+  /** 两行字：第 1 行白字，第 2 行强调色 */
+  lines: string[];
+  /** 每行出现的帧号 */
+  at: number[];
+}
+
+export interface LcSegment {
+  type: 'open' | 'card' | 'strips' | 'end';
+  f0: number;
+  f1: number;
+  /** open：拼贴卡片（每张的砸入帧号）；card：轮切的多段素材；strips：横条；end：合影 */
+  items: (LcMedia & { at: number; label?: string; no?: string })[];
+  text?: LcText;
+  title?: LcText;
+  cap?: string;
+  tag?: string;
+  enter?: 'slide' | 'cut' | 'rise';
+}
+
+export interface LiveCutSpec {
+  bpm: number;
+  /** 每一拍的帧号 */
+  grid: number[];
+  header: string;
+  segs: LcSegment[];
 }
 
 export interface CustomOverlayCtx {

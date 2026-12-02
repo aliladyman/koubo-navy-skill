@@ -2,6 +2,7 @@
   "cut": "media/demo_cut.mp4",
   "words": "demo.srt",
   "seriesTitle": "聚会实战",
+  "city": "厦门",
   "defaultCap": "同城线下交流现场",
   "warm": false,
   "face_crop": [190, 560, 700],

@@ -63,7 +63,8 @@ def detect_music_start(mus_path: Path, max_scan: float = 12.0) -> float:
     return 0.0
 
 
-def build_music_bed(out: Path, cues: list[dict], dur: float, music_lufs: float, xf: float = 0.75) -> Path | None:
+def build_music_bed(out: Path, cues: list[dict], dur: float, music_lufs: float, xf: float = 0.75,
+                    lowpass: bool = True) -> Path | None:
     cues = [m for m in cues if float(m['start']) < dur]
     if not cues:
         return None
@@ -77,17 +78,18 @@ def build_music_bed(out: Path, cues: list[dict], dur: float, music_lufs: float, 
             raise SystemExit(f'找不到背景音乐：{mus_path}')
         s = max(0.0, float(m['start']) - (xf if i else 0.0))
         e = min(dur, float(cues[i + 1]['start']) + xf) if i + 1 < len(cues) else dur
-        fi = 0.3 if i == 0 else 2 * xf
+        fi = float(m['fade_in']) if m.get('fade_in') is not None else (0.3 if i == 0 else 2 * xf)
         fo = 2 * xf if i + 1 < len(cues) else min(1.5, max(0.3, (e - s) * 0.4))
         src_t = float(m.get('src', 0.0) or 0.0)
-        if src_t == 0.0:
+        # exact：起点已按节拍算好（现场快剪），不再自动跳过片头静音
+        if src_t == 0.0 and not m.get('exact'):
             src_t = detect_music_start(mus_path)
         seg = tmp / f'c{i}.wav'
         seg_dur = max(0.2, round(e - s, 3))
         run([
             'ffmpeg', '-v', 'error', '-y', '-stream_loop', '-1',
             '-ss', str(src_t), '-t', str(seg_dur), '-i', str(mus_path),
-            '-af', 'lowpass=f=9000', '-ar', '48000', '-ac', '2', '-c:a', 'pcm_s24le', str(seg),
+            *(['-af', 'lowpass=f=9000'] if lowpass else []), '-ar', '48000', '-ac', '2', '-c:a', 'pcm_s24le', str(seg),
         ])
         mi, _ = loudness(seg)
         mg = round(music_lufs - mi, 2) if mi > -65 else 0.0
@@ -114,10 +116,12 @@ def build_music_bed(out: Path, cues: list[dict], dur: float, music_lufs: float, 
 def pick_cues(plan: dict, min_gap: int = 15, cap_per_sec: float = 0.5) -> tuple[list[tuple[int, str, str]], list[tuple[int, str, str]]]:
     fps = int(plan.get('fps', 30))
     dur = int(plan['duration_frames']) / fps
+    # 口播片前 2 秒留给开口不放音效；现场快剪开头就是砸卡，从第 0 帧起放
+    lo = 0 if plan.get('music_main') else 2 * fps
     raw: list[tuple[int, str, str]] = []
     for b in plan.get('beats', []):
         for f, kind in b.get('sfx', []):
-            if kind in SFX_MAP and (2 * fps) <= int(f) < int(plan['duration_frames']):
+            if kind in SFX_MAP and lo <= int(f) < int(plan['duration_frames']):
                 raw.append((int(f), str(b.get('kind', 'beat')), str(kind)))
 
     dedup: list[tuple[int, str, str]] = []
@@ -189,7 +193,11 @@ def main() -> int:
             'gain_db': g,
         })
 
-    bed = build_music_bed(out, plan.get('music', []), dur, music_lufs=target_i - 15.0)
+    # 现场快剪配乐是主声音，不压在人声下面 15 dB
+    music_main = bool(plan.get('music_main'))
+    bed = build_music_bed(out, plan.get('music', []), dur,
+                          music_lufs=target_i if music_main else target_i - 15.0,
+                          lowpass=not music_main)
     if bed:
         n_idx = len(dedup) + 1
         ff_args += ['-i', str(bed)]

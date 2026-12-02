@@ -344,6 +344,17 @@ def main() -> None:
         bases.insert(0, f_dir)
     bases.append(ROOT)
 
+    # 现场快剪（无口播、跟配乐卡点）走单独的预处理
+    if str(proj.get('style', '')).strip().lower() == 'livecut':
+        if args.words:
+            print('现场快剪没有口播，不需要词级时间表；镜头起点看 peek.py 的接触表定')
+            return
+        if not args.out:
+            raise SystemExit('请指定 --out <输出目录>')
+        import prepare_livecut
+        prepare_livecut.run_livecut(proj, bases, Path(args.out).resolve(), args.end)
+        return
+
     words_raw = proj.get('words')
     words_path = resolve_path(words_raw, bases) if words_raw else None
     if words_path and not words_path.exists():
@@ -740,12 +751,17 @@ def main() -> None:
                 k: clock.resolve(v, 0, n) for k, v in custom_out['anchors'].items()
             }
 
+    badge_raw = str(proj.get('badge') or '').strip()
+    city_raw = str(proj.get('city') or '').strip()
+    badge_text = badge_raw or (f'生财有术线下聚会 · {city_raw}' if city_raw else '')
+
     plan = {
         'fps': FPS,
         'width': W,
         'height': H,
         'duration_frames': n,
         'seriesTitle': proj.get('seriesTitle', '口播笔记'),
+        'badge': badge_text,
         'defaultCap': proj.get('defaultCap', ''),
         'theme': proj.get('theme', {}),
         'custom': custom_out,
